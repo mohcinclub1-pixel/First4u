@@ -33,7 +33,7 @@ class MainActivity : AppCompatActivity() {
  private fun init(title: String) {
   player?.release(); player=null
   root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(35,22,35,20); setBackgroundColor(Color.rgb(8,18,37)) }
-  val scroll=ScrollView(this).apply { fillViewport=true; addView(root) }; setContentView(scroll)
+ val scroll=ScrollView(this).apply { isFillViewport=true; addView(root) }; setContentView(scroll)
   text("FIRST4U   /   $title",28,blue)
  }
  private fun text(s:String,size:Int=19,color:Int=white): TextView = TextView(this).apply {
