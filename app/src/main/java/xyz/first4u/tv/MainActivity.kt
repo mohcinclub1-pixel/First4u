@@ -1,5 +1,8 @@
 package xyz.first4u.tv
 
+import android.content.res.ColorStateList
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Bundle
@@ -23,7 +26,7 @@ class MainActivity : AppCompatActivity() {
  private lateinit var root: LinearLayout
  private var player: ExoPlayer? = null
  private val prefs by lazy { getSharedPreferences("first4u", MODE_PRIVATE) }
- private val blue = Color.rgb(53,180,255)
+ private val blue = Color.rgb(0,140,255)
  private val white = Color.WHITE
  private val deviceId by lazy {
   val id = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID) ?: "unknown"
@@ -33,16 +36,49 @@ class MainActivity : AppCompatActivity() {
  private fun init(title: String) {
   player?.release(); player=null
   root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(35,22,35,20); setBackgroundColor(Color.rgb(8,18,37)) }
- val scroll=ScrollView(this).apply { isFillViewport=true; addView(root) }; setContentView(scroll)
-  text("FIRST4U   /   $title",28,blue)
+  val scroll=ScrollView(this).apply { isFillViewport=true; addView(root) }; setContentView(scroll)
+  text("FIRST4U PRO    /    $title",28,blue)
  }
  private fun text(s:String,size:Int=19,color:Int=white): TextView = TextView(this).apply {
-  this.text=s; textSize=size.toFloat();setTextColor(color);setPadding(0,9,0,9);root.addView(this)
+  this.text=s; textSize=size.toFloat();setTextColor(color);setPadding(0,12,0,12);if(size>=25)setTypeface(null,Typeface.BOLD);root.addView(this)
  }
- private fun button(label:String, action:()->Unit) { Button(this).apply { text=label; isAllCaps=false; textSize=18f; isFocusable=true; setOnClickListener{action()};root.addView(this) } }
+ private fun button(label:String, action:()->Unit) { Button(this).apply { text=label; isAllCaps=false; textSize=20f; isFocusable=true; setTextColor(Color.WHITE)
+   backgroundTintList=ColorStateList.valueOf(Color.rgb(14,49,91))
+   setPadding(18,14,18,14)
+   val lp=LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,7,0,7);layoutParams=lp
+   setOnFocusChangeListener { _, focused -> backgroundTintList=ColorStateList.valueOf(if(focused) blue else Color.rgb(14,49,91)) }
+   setOnClickListener{action()};root.addView(this) } }
  private fun field(hint:String, value:String=""):EditText = EditText(this).apply { this.hint=hint;setText(value);setSingleLine(true);setTextColor(white);setHintTextColor(Color.LTGRAY);root.addView(this) }
- private fun home() { init("Android TV"); text("Welcome to First4u",25);text("Private IPTV player · No channels included",16,Color.LTGRAY)
-  button("Live TV / M3U playlist") { playlist() };button("Activation QR / Device ID") { activation() };button("MAC + Portal settings") { portal() };button("About") { init("About");text("First4u V1 • M3U playback supported. Portal protocol and licensing server are not yet implemented.");button("Back") { home() } }
+ private fun home() { init("Dashboard")
+  text("Your entertainment, your screen.",27)
+  text("ANDROID TV  •  Electric Blue Edition",16,Color.LTGRAY)
+  button("📺   LIVE TV   /   M3U") { playlist() }
+  button("🎬   MOVIES & SERIES") { info("Movies & Series", "Catalog navigation will be enabled when the selected provider integration is ready.") }
+  button("🔗   XTREAM CODES") { xtream() }
+  button("📡   STALKER / MINISTRA") { portal() }
+  button("📱   LOCAL SETUP / QR") { localSetup() }
+  button("🔐   ONLINE ACTIVATION") { activation() }
+  button("⚙   SETTINGS") { info("Settings", "First4u Pro V2 preview. Licensed playback only.") }
+ }
+ private fun info(title:String,body:String) {init(title);text(body);button("Back to dashboard"){home()} }
+ private fun xtream() {init("Xtream Codes")
+  val server=field("Server HTTPS URL",prefs.getString("xtream_server","")?:"")
+  val username=field("Username",prefs.getString("xtream_user","")?:"")
+  val password=field("Password","")
+  button("Save profile") {if(!server.text.toString().startsWith("https://")) Toast.makeText(this,"HTTPS required",Toast.LENGTH_LONG).show() else {
+   prefs.edit().putString("xtream_server",server.text.toString()).putString("xtream_user",username.text.toString()).apply()
+   Toast.makeText(this,"Profile saved; Xtream login is not implemented yet",Toast.LENGTH_LONG).show()
+  }}
+  text("Xtream authentication and catalog loading are planned. Password is intentionally not stored in this preview.",16,Color.LTGRAY)
+  button("Back"){home()}
+ }
+ private fun localSetup() {init("Local Setup")
+  text("Configure playlists from your phone on the same Wi-Fi network.")
+  text("Local web server and QR pairing are being developed; not active in this preview.",17,Color.LTGRAY)
+  button("M3U configuration") {playlist()}
+  button("Xtream configuration") {xtream()}
+  button("Stalker configuration") {portal()}
+  button("Back") {home()}
  }
  private fun activation() { init("Activation");text("Device ID: $deviceId");text("Scan with your phone to open the First4u activation page.",16)
   val url="https://first4u.xyz/activate?device=$deviceId"
@@ -54,7 +90,7 @@ class MainActivity : AppCompatActivity() {
   text(url,15);text("Activation requires the future First4u backend. QR alone does not unlock the app.",16,Color.LTGRAY)
   button("Back") {home()}
  }
- private fun portal() {init("MAC / Portal");text("Virtual MAC (profile identifier):",16)
+ private fun portal() {init("MAC / Portal");text("Stalker / Ministra profile",23);text("Virtual MAC (profile identifier):",16)
   val mac=field("00:1A:79:XX:XX:XX",prefs.getString("mac", "00:1A:79:00:00:00")?:"")
   val url=field("Portal URL (HTTPS)",prefs.getString("portal", "")?:"")
   button("Save portal settings") {
