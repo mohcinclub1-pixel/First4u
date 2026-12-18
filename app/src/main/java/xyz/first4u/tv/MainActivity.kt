@@ -5,6 +5,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
@@ -17,6 +19,7 @@ import androidx.media3.ui.PlayerView
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
 import com.google.zxing.common.BitMatrix
+import java.net.Inet4Address
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
@@ -31,6 +34,19 @@ class MainActivity : AppCompatActivity() {
  private val deviceId by lazy {
   val id = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID) ?: "unknown"
   "F4U-" + MessageDigest.getInstance("SHA-256").digest(id.toByteArray()).take(6).joinToString("") { "%02X".format(it) }
+ }
+ private fun localIpv4Address(): String? {
+  val connectivity = getSystemService(ConnectivityManager::class.java)
+  val network = connectivity.activeNetwork ?: return null
+  val capabilities = connectivity.getNetworkCapabilities(network) ?: return null
+  if (!capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+      !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) return null
+  return connectivity.getLinkProperties(network)?.linkAddresses
+   ?.asSequence()
+   ?.map { it.address }
+   ?.filterIsInstance<Inet4Address>()
+   ?.firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress }
+   ?.hostAddress
  }
  override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); home() }
  private fun init(title: String) {
@@ -80,14 +96,23 @@ class MainActivity : AppCompatActivity() {
   button("Stalker configuration") {portal()}
   button("Back") {home()}
  }
- private fun activation() { init("Activation");text("Device ID: $deviceId");text("Scan with your phone to open the First4u activation page.",16)
-  val url="https://first4u.xyz/activate?device=$deviceId"
-  try { val matrix:BitMatrix=MultiFormatWriter().encode(url,BarcodeFormat.QR_CODE,280,280)
-   val bmp=Bitmap.createBitmap(280,280,Bitmap.Config.ARGB_8888)
-   for(y in 0 until 280)for(x in 0 until 280)bmp.setPixel(x,y,if(matrix[x,y])Color.BLACK else Color.WHITE)
-   root.addView(ImageView(this).apply {setImageBitmap(bmp);layoutParams=LinearLayout.LayoutParams(300,300).apply {gravity=Gravity.CENTER_HORIZONTAL}})
-  } catch(e:Exception) {text("QR unavailable: ${e.message}")}
-  text(url,15);text("Activation requires the future First4u backend. QR alone does not unlock the app.",16,Color.LTGRAY)
+ private fun activation() { init("Local Activation")
+  val localIp=localIpv4Address()
+  if(localIp==null) {
+   text("Connect the TV to Wi-Fi or Ethernet to show its local IP address.",16,Color.LTGRAY)
+  } else {
+   text("Local IP: $localIp")
+   text("Device code: $deviceId")
+   text("Scan to read the local IP and device code.",16,Color.LTGRAY)
+   val payload="IP: $localIp\nCODE: $deviceId"
+   try {
+    val matrix:BitMatrix=MultiFormatWriter().encode(payload,BarcodeFormat.QR_CODE,280,280)
+    val bmp=Bitmap.createBitmap(280,280,Bitmap.Config.ARGB_8888)
+    for(y in 0 until 280)for(x in 0 until 280)bmp.setPixel(x,y,if(matrix[x,y])Color.BLACK else Color.WHITE)
+    root.addView(ImageView(this).apply {setImageBitmap(bmp);layoutParams=LinearLayout.LayoutParams(300,300).apply {gravity=Gravity.CENTER_HORIZONTAL}})
+   } catch(e:Exception) {text("QR unavailable: ${e.message}")}
+  }
+  text("This QR only shares the TV's local IP and device code; it does not activate a provider account.",16,Color.LTGRAY)
   button("Back") {home()}
  }
  private fun portal() {init("MAC / Portal");text("Stalker / Ministra profile",23);text("Virtual MAC (profile identifier):",16)

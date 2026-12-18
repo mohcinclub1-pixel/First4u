@@ -8,11 +8,11 @@ This is a **buildable source-code update** to the First4u V1 GitHub project. It 
 - Navigation entries for Movies, Series, Xtream, Stalker, Local Setup and Online Activation.
 - Stalker URL + virtual MAC settings (no Stalker login yet).
 - Xtream server and username settings (no login or catalog yet; password is not stored).
-- Existing QR pointing to first4u.xyz/activate (site backend not deployed).
+- Local activation QR displays the TV's Wi-Fi/Ethernet IPv4 address and app device ID.
 - Fixed V1 Kotlin compilation error (`isFillViewport`).
 
 ## Still to build
-- Actual local-IP HTTP pairing server and secure QR session.
+- Actual local-IP HTTP pairing server and secure QR session (the QR currently shares device details only).
 - Stalker/Ministra authorized portal authentication, channel listing and playback.
 - Xtream API authentication, VOD and series catalogs.
 - Secure encrypted credential storage, server-side licensing and TV UI polish.
